@@ -4,15 +4,44 @@
 
 ## Project Structure & Module Organization
 - Source code: `src/` (CLI wiring in `src/cli`, commands in `src/commands`, web provider in `src/provider-web.ts`, infra in `src/infra`, media pipeline in `src/media`).
-- Tests: colocated `*.test.ts`.
-- Docs: `docs/` (images, queue, Pi config). Built output lives in `dist/`.
+- Native apps: `apps/` — `apps/android` (Kotlin/Gradle), `apps/ios` (Swift/Xcode), `apps/macos` (SwiftUI menubar app + IPC + discovery + protocol), `apps/shared` (MoltbotKit shared lib).
+- UI workspace: `ui/` (web UI, separate pnpm workspace).
+- Packages: `packages/clawdbot` (aliased core package for plugin resolution).
+- Tests: colocated `*.test.ts`; shared helpers in `test/` (setup, mocks, helpers).
+- Docs: `docs/` (Mintlify site at docs.molt.bot). Built output lives in `dist/`.
+- Scripts: `scripts/` — build, release, packaging, codesigning, Docker E2E, mobile, auth utilities.
 - Plugins/extensions: live under `extensions/*` (workspace packages). Keep plugin-only deps in the extension `package.json`; do not add them to the root `package.json` unless core uses them.
 - Plugins: install runs `npm install --omit=dev` in plugin dir; runtime deps must live in `dependencies`. Avoid `workspace:*` in `dependencies` (npm install breaks); put `moltbot` in `devDependencies` or `peerDependencies` instead (runtime resolves `clawdbot/plugin-sdk` via jiti alias).
 - Installers served from `https://molt.bot/*`: live in the sibling repo `../molt.bot` (`public/install.sh`, `public/install-cli.sh`, `public/install.ps1`).
-- Messaging channels: always consider **all** built-in + extension channels when refactoring shared logic (routing, allowlists, pairing, command gating, onboarding, docs).
+- Workspace layout (`pnpm-workspace.yaml`): root `.`, `ui`, `packages/*`, `extensions/*`.
+
+### Source modules (`src/`)
+- **CLI & commands:** `cli/` (program wiring, option parsing), `commands/` (all subcommands: agent, channels, configure, doctor, health, message, models, onboard, sandbox, sessions, status, etc.)
+- **Gateway:** `gateway/` (WebSocket server, client, auth, chat-sanitize, control-ui, hooks-mapping)
+- **Agents:** `agents/` (Pi RPC integration, auth profiles, tools, sandbox, provider management)
+- **Channels (core):** `discord/`, `slack/`, `telegram/`, `signal/`, `imessage/`, `line/`, `web/` (WhatsApp web), `whatsapp/`
+- **Channel infra:** `channels/` (routing, allowlists, command-gating, conversation-label, plugins, session), `routing/` (message routing)
+- **Config:** `config/` (schema, types, io, validation, Zod definitions, legacy migrations)
+- **Infrastructure:** `infra/` (binaries, bonjour discovery, tailscale, ports, updates, exec-approvals, heartbeat, device-pairing)
+- **Media:** `media/` (audio, image, parsing, store, server), `media-understanding/`, `link-understanding/`
+- **Providers:** `providers/` (LLM/auth: GitHub Copilot, Google APIs, Qwen Portal, etc.)
+- **Hooks:** `hooks/` (Gmail, install, config, internal hooks)
+- **Browser:** `browser/` (debug, actions, input, observe)
+- **ACP:** `acp/` (Agent Client Protocol integration)
+- **Auto-reply:** `auto-reply/` (auto-reply system)
+- **Canvas:** `canvas-host/` (A2UI canvas rendering)
+- **TUI:** `tui/` (terminal UI components)
+- **TTS:** `tts/` (text-to-speech)
+- **Daemon:** `daemon/` (background process management)
+- **Plugin system:** `plugins/` (registry), `plugin-sdk/` (public SDK exports)
+- **Terminal:** `terminal/` (palette, tables, ANSI-safe wrapping)
+- **Other:** `security/`, `logging/`, `memory/`, `sessions/`, `pairing/`, `cron/`, `node-host/`, `process/` (tau-rpc, exec), `wizard/` (onboarding), `macos/` (app bridge), `shared/`, `utils/`, `compat/`, `control-ui/`, `docs/` (doc generation), `markdown/`
+
+### Messaging channels
+- Always consider **all** built-in + extension channels when refactoring shared logic (routing, allowlists, pairing, command gating, onboarding, docs).
   - Core channel docs: `docs/channels/`
-  - Core channel code: `src/telegram`, `src/discord`, `src/slack`, `src/signal`, `src/imessage`, `src/web` (WhatsApp web), `src/channels`, `src/routing`
-  - Extensions (channel plugins): `extensions/*` (e.g. `extensions/msteams`, `extensions/matrix`, `extensions/zalo`, `extensions/zalouser`, `extensions/voice-call`)
+  - Core channel code: `src/telegram`, `src/discord`, `src/slack`, `src/signal`, `src/imessage`, `src/line`, `src/web` (WhatsApp web), `src/whatsapp`, `src/channels`, `src/routing`
+  - Extensions (channel plugins, 29 total): `extensions/bluebubbles`, `extensions/copilot-proxy`, `extensions/diagnostics-otel`, `extensions/discord`, `extensions/google-antigravity-auth`, `extensions/google-gemini-cli-auth`, `extensions/googlechat`, `extensions/imessage`, `extensions/line`, `extensions/llm-task`, `extensions/lobster`, `extensions/matrix`, `extensions/mattermost`, `extensions/memory-core`, `extensions/memory-lancedb`, `extensions/msteams`, `extensions/nextcloud-talk`, `extensions/nostr`, `extensions/open-prose`, `extensions/qwen-portal-auth`, `extensions/signal`, `extensions/slack`, `extensions/telegram`, `extensions/tlon`, `extensions/twitch`, `extensions/voice-call`, `extensions/whatsapp`, `extensions/zalo`, `extensions/zalouser`
 - When adding channels/extensions/apps/docs, review `.github/labeler.yml` for label coverage.
 
 ## Docs Linking (Mintlify)
